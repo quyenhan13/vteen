@@ -1,0 +1,27 @@
+* text=auto eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.py text eol=lf
+*.gs text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+CNAME text eol=lf
+
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.bmp binary
+*.ico binary
+*.mp4 binary
+*.webm binary
+*.mov binary
+*.zip binary
+*.rar binary
+*.7z binary

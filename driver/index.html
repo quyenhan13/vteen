@@ -368,8 +368,8 @@
         </div>
     </div>
 
-    <script src="../assets/js/vteen-core.js"></script>
-    <script src="../assets/js/universe-stream.js"></script>
+    <script src="../assets/js/vteen-core.js?v=20261204"></script>
+    <script src="../assets/js/universe-stream.js?v=20261204"></script>
     <script>
     (function () {
         let allFiles = [];
@@ -607,6 +607,7 @@
             let fileSize = 0;
             let mimeType = 'application/octet-stream';
             let accountKey = accSelect.value || 'drive1';
+            const extraGitEntries = [];
 
             try {
                 if (file) {
@@ -628,17 +629,40 @@
                         accountKey = 'drive1';
                         liveQuota = await VTeen.gdrive.getQuota(false).catch(() => liveQuota);
                     } else if (VTeen.github && VTeen.github.isConfigured()) {
-                        statusEl.textContent = 'Đang tải tệp lên GitHub Repository...';
-                        const repoPath = `uploads/2026/04/vtd_${shortCode}.${check.ext}`;
-                        await VTeen.github.uploadFile(repoPath, file, `Upload drive file ${fileName}`);
-                        filePath = repoPath;
+                        if (file.size > 20 * 1024 * 1024) {
+                            throw new Error('Tệp lớn hơn 20 MB nên tải vào nhánh Google Drive 15 GB để tránh làm nặng kho Git!');
+                        }
+                        statusEl.textContent = 'Đang nén & đồng bộ 1-commit lên Kho Git...';
+                        if (String(file.type || '').startsWith('image/')) {
+                            const prepared = await VTeen.prepareGitImageUpload(file, 'uploads/2026/04', 'vtd', {
+                                maxDim: 1440,
+                                quality: 0.84,
+                                outType: 'image/webp'
+                            });
+                            filePath = prepared.path;
+                            fileSize = prepared.size;
+                            mimeType = prepared.mimeType;
+                            extraGitEntries.push(prepared.gitEntry);
+                        } else {
+                            const repoPath = `uploads/2026/04/vtd_${shortCode}.${check.ext}`;
+                            const buf = await file.arrayBuffer();
+                            filePath = repoPath;
+                            extraGitEntries.push({
+                                path: repoPath,
+                                content: VTeen.github.arrayBufferToBase64(buf),
+                                encoding: 'base64'
+                            });
+                        }
                         accountKey = 'git';
-                    } else if (file.size <= 4 * 1024 * 1024) {
+                    } else if (file.size <= 3 * 1024 * 1024 && String(file.type || '').startsWith('image/')) {
+                        const compressed = await VTeen.compressImage(file, { maxDim: 1080, quality: 0.8, outType: 'image/webp' });
+                        fileSize = compressed.size;
+                        mimeType = compressed.type || mimeType;
                         filePath = await new Promise((resolve, reject) => {
                             const reader = new FileReader();
                             reader.onload = () => resolve(String(reader.result));
                             reader.onerror = reject;
-                            reader.readAsDataURL(file);
+                            reader.readAsDataURL(compressed);
                         });
                         accountKey = 'git';
                     } else {
@@ -669,7 +693,7 @@
                 };
 
                 allFiles.unshift(newEntry);
-                await VTeen.db.saveDriveFiles(allFiles);
+                await VTeen.db.saveDriveFiles(allFiles, `Upload drive file ${fileName}`, extraGitEntries);
                 updateQuota();
                 renderGrid();
 
@@ -780,11 +804,15 @@
                 } else if (action === 'delete') {
                     if (!confirm('Đại ca có chắc muốn xóa tệp này khỏi VTEEN DRIVE?')) return;
                     const targetItem = allFiles.find(f => String(f.short_code) === String(code));
+                    const extraDeletes = [];
                     if (targetItem && targetItem.drive_id && VTeen.gdrive && VTeen.gdrive.isConfigured()) {
                         await VTeen.gdrive.deleteFile(targetItem.drive_id);
                     }
+                    if (targetItem && targetItem.file_path && !String(targetItem.file_path).startsWith('data:')) {
+                        extraDeletes.push({ path: targetItem.file_path, delete: true });
+                    }
                     allFiles = allFiles.filter(f => String(f.short_code) !== String(code));
-                    await VTeen.db.saveDriveFiles(allFiles);
+                    await VTeen.db.saveDriveFiles(allFiles, `Delete drive file ${code}`, extraDeletes);
                     updateQuota();
                     renderGrid();
                 }

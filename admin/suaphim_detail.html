@@ -267,8 +267,8 @@
 
 <div id="v-toast"></div>
 
-<script src="../assets/js/vteen-core.js"></script>
-<script src="../assets/js/universe-stream.js"></script>
+<script src="../assets/js/vteen-core.js?v=20261204"></script>
+<script src="../assets/js/universe-stream.js?v=20261204"></script>
 <script>
 function showToast(m) {
     const t = document.getElementById('v-toast');
@@ -292,36 +292,41 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const params = new URLSearchParams(window.location.search);
+    let slugParam = (params.get('slug') || '').trim();
     let viewSeries = (params.get('series') || '').trim();
-    if (!viewSeries) {
+    if (!slugParam && !viewSeries) {
         window.location.replace('suaphim.html');
         return;
     }
 
-    let allMovies = [];
+    let currentSeries = null;
     let seriesMovies = [];
 
-    function matchesSeries(row) {
-        const s = String(row.series_name || '').trim();
-        if (viewSeries === 'Phim lẻ') {
-            return !s || s === 'Phim lẻ';
-        }
-        return s === viewSeries;
-    }
-
     async function loadSeriesData() {
-        allMovies = await VTeen.db.getMovies();
-        seriesMovies = allMovies
-            .filter(matchesSeries)
+        currentSeries = slugParam
+            ? await VTeen.db.getSeries(slugParam)
+            : await VTeen.db.getSeriesByName(viewSeries);
+
+        if (!currentSeries && viewSeries) {
+            currentSeries = await VTeen.db.getSeriesByName(viewSeries);
+        }
+        if (!currentSeries) {
+            alert('Không tìm thấy dữ liệu bộ phim này!');
+            window.location.replace('suaphim.html');
+            return;
+        }
+
+        slugParam = currentSeries.slug;
+        viewSeries = currentSeries.series_name;
+        seriesMovies = [...(currentSeries.episodes || [])]
             .sort((a, b) => (parseInt(a.episode, 10) || 1) - (parseInt(b.episode, 10) || 1));
 
-        const first = seriesMovies[0] || { poster: '', description: '' };
-        const posterUrl = VTeen.getPosterUrl(first.poster);
+        const posterUrl = VTeen.getPosterUrl(currentSeries.poster);
 
         document.getElementById('seriesPosterImg').src = posterUrl;
         document.getElementById('img-pre').src = posterUrl;
-        document.getElementById('seriesPosterInput').value = first.poster || '';
-        document.getElementById('seriesDescInput').value = first.description || '';
+        document.getElementById('seriesPosterInput').value = currentSeries.poster || '';
+        document.getElementById('seriesDescInput').value = currentSeries.description || '';
         document.getElementById('seriesTitleHeading').textContent = viewSeries;
         document.getElementById('seriesEpBadge').textContent = `${seriesMovies.length} TẬP PHIM`;
         document.getElementById('addFromEp').value = seriesMovies.length + 1;
@@ -340,7 +345,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td><input type="text" class="v-input-field ep-link1" value="${VTeen.escapeHtml(m.embed_link || '')}"></td>
                 <td><input type="text" class="v-input-field ep-link2" value="${VTeen.escapeHtml(m.embed_link_2 || '')}"></td>
                 <td style="text-align:center;">
-                    <a href="xoatap.html?id=${encodeURIComponent(m.id)}" style="color:#ff3b30; font-size:18px;" title="Xóa tập">
+                    <a href="xoatap.html?id=${encodeURIComponent(m.id)}&slug=${encodeURIComponent(currentSeries.slug)}" style="color:#ff3b30; font-size:18px;" title="Xóa tập">
                         <i class="fa-solid fa-trash-can"></i>
                     </a>
                 </td>
@@ -350,10 +355,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     await loadSeriesData();
 
-    // Save all episodes
+    // Save all episodes (1 atomic shard commit)
     document.getElementById('saveAllBtn').addEventListener('click', async () => {
         const rows = document.querySelectorAll('#episodeTableBody tr');
-        const mapById = new Map(allMovies.map(m => [String(m.id), m]));
+        const mapById = new Map(seriesMovies.map(m => [String(m.id), m]));
 
         rows.forEach(tr => {
             const id = String(tr.dataset.id);
@@ -365,8 +370,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        await VTeen.db.saveMovies(allMovies, `Update episodes for ${viewSeries}`);
-        showToast('✅ Đã lưu tất cả tập phim!');
+        currentSeries.episodes = seriesMovies;
+        await VTeen.db.saveSeries(currentSeries, `Update episodes for ${viewSeries}`);
+        showToast('✅ Đã lưu tất cả tập phim (1-Commit Git)!');
     });
 
     // Poster preview & Info update
@@ -387,28 +393,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.preventDefault();
         let posterPath = document.getElementById('seriesPosterInput').value.trim();
         const desc = document.getElementById('seriesDescInput').value.trim();
+        const extraGitEntries = [];
 
         if (pendingPosterFile) {
-            const ext = (pendingPosterFile.name.split('.').pop() || 'jpg').toLowerCase();
-            const newName = `poster_${Date.now()}.${ext}`;
-            const rel = `uploads/posters/${newName}`;
+            const check = await VTeen.validateUploadFile(pendingPosterFile, {
+                allowedExt: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif']
+            });
+            if (!check.ok) {
+                alert(check.msg);
+                return;
+            }
             if (VTeen.github.isConfigured()) {
-                await VTeen.github.uploadFile(rel, pendingPosterFile, `Upload poster for ${viewSeries}`);
-                posterPath = rel;
+                const prepared = await VTeen.prepareGitImageUpload(pendingPosterFile, 'uploads/posters', 'p', {
+                    maxDim: 800,
+                    quality: 0.82,
+                    outType: 'image/webp'
+                });
+                posterPath = prepared.path;
+                extraGitEntries.push(prepared.gitEntry);
             } else {
-                posterPath = document.getElementById('img-pre').src;
+                const compressed = await VTeen.compressImage(pendingPosterFile, { maxDim: 800, quality: 0.8, outType: 'image/webp' });
+                posterPath = await new Promise(resolve => {
+                    const r = new FileReader();
+                    r.onload = () => resolve(r.result);
+                    r.readAsDataURL(compressed);
+                });
             }
             pendingPosterFile = null;
         }
 
-        allMovies.forEach(m => {
-            if (matchesSeries(m)) {
-                m.poster = posterPath;
-                m.description = desc;
-            }
-        });
+        currentSeries.poster = posterPath;
+        currentSeries.description = desc;
 
-        await VTeen.db.saveMovies(allMovies, `Update info for ${viewSeries}`);
+        await VTeen.db.saveSeries(currentSeries, `Update info for ${viewSeries}`, extraGitEntries);
         closeModal('modalInfo');
         await loadSeriesData();
         showToast('✅ Cập nhật thông tin thành công!');
@@ -423,40 +440,28 @@ document.addEventListener('DOMContentLoaded', async () => {
         const max = Math.max(links1.length, links2.length);
         if (!max) return;
 
-        const sample = seriesMovies[0] || {};
-        const slug = sample.slug || VTeen.slugify(viewSeries);
-        const poster = sample.poster || '';
-        const desc = sample.description || '';
-        let maxId = allMovies.reduce((acc, m) => Math.max(acc, parseInt(m.id, 10) || 0), 0);
-
         for (let i = 0; i < max; i++) {
             const ep = fromEp + i;
             const s1 = links1[i] || '';
             const s2 = links2[i] || '';
-            const existing = allMovies.find(m => matchesSeries(m) && (parseInt(m.episode, 10) || 1) === ep);
+            const existing = seriesMovies.find(m => (parseInt(m.episode, 10) || 1) === ep);
             if (existing) {
                 if (s1) existing.embed_link = s1;
                 if (s2) existing.embed_link_2 = s2;
             } else {
-                maxId += 1;
-                allMovies.push({
-                    id: maxId,
-                    title: `${viewSeries} - Tập ${ep}`,
+                const id = await VTeen.db.nextEpisodeId();
+                seriesMovies.push({
+                    id,
                     episode: ep,
-                    total_episodes: 1,
+                    title: `${viewSeries} - Tập ${ep}`,
                     embed_link: s1,
-                    embed_link_2: s2,
-                    poster,
-                    type: 'series',
-                    series_name: viewSeries === 'Phim lẻ' ? null : viewSeries,
-                    slug,
-                    description: desc,
-                    added_at: new Date().toISOString().replace('T', ' ').slice(0, 19)
+                    embed_link_2: s2
                 });
             }
         }
 
-        await VTeen.db.saveMovies(allMovies, `Bulk add ${max} episodes for ${viewSeries}`);
+        currentSeries.episodes = seriesMovies;
+        await VTeen.db.saveSeries(currentSeries, `Bulk add ${max} episodes for ${viewSeries}`);
         closeModal('modalBulk');
         document.getElementById('addLinks1').value = '';
         document.getElementById('addLinks2').value = '';
@@ -472,38 +477,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         const links = document.getElementById('replaceNewLinks').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
         if (!links.length) return;
 
-        const sample = seriesMovies[0] || {};
-        const slug = sample.slug || VTeen.slugify(viewSeries);
-        const poster = sample.poster || '';
-        let maxId = allMovies.reduce((acc, m) => Math.max(acc, parseInt(m.id, 10) || 0), 0);
-
         for (let i = 0; i < links.length; i++) {
             const ep = fromEp + i;
             const link = links[i];
-            const existing = allMovies.find(m => matchesSeries(m) && (parseInt(m.episode, 10) || 1) === ep);
+            const existing = seriesMovies.find(m => (parseInt(m.episode, 10) || 1) === ep);
             if (existing) {
                 if (srv === '1') existing.embed_link = link;
                 else existing.embed_link_2 = link;
             } else {
-                maxId += 1;
-                allMovies.push({
-                    id: maxId,
-                    title: `${viewSeries} - Tập ${ep}`,
+                const id = await VTeen.db.nextEpisodeId();
+                seriesMovies.push({
+                    id,
                     episode: ep,
-                    total_episodes: 1,
+                    title: `${viewSeries} - Tập ${ep}`,
                     embed_link: srv === '1' ? link : '',
-                    embed_link_2: srv === '2' ? link : '',
-                    poster,
-                    type: 'series',
-                    series_name: viewSeries === 'Phim lẻ' ? null : viewSeries,
-                    slug,
-                    description: sample.description || '',
-                    added_at: new Date().toISOString().replace('T', ' ').slice(0, 19)
+                    embed_link_2: srv === '2' ? link : ''
                 });
             }
         }
 
-        await VTeen.db.saveMovies(allMovies, `Bulk update server ${srv} for ${viewSeries}`);
+        currentSeries.episodes = seriesMovies;
+        await VTeen.db.saveSeries(currentSeries, `Bulk update server ${srv} for ${viewSeries}`);
         closeModal('modalTools');
         await loadSeriesData();
         showToast(`✅ Đã cập nhật ${links.length} tập phim!`);
@@ -513,14 +507,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('renameSeriesForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const newName = document.getElementById('newSeriesNameInput').value.trim();
-        if (!newName) return;
-        allMovies.forEach(m => {
-            if (matchesSeries(m)) {
-                m.series_name = newName;
-            }
-        });
-        await VTeen.db.saveMovies(allMovies, `Rename series ${viewSeries} -> ${newName}`);
-        window.location.href = `suaphim_detail.html?series=${encodeURIComponent(newName)}`;
+        if (!newName || newName === viewSeries) return;
+        const res = await VTeen.db.renameSeries(currentSeries.slug, newName, `Rename series ${viewSeries} -> ${newName}`);
+        window.location.href = `suaphim_detail.html?slug=${encodeURIComponent(res.slug)}&series=${encodeURIComponent(newName)}`;
     });
 
     // Reverse existing links
@@ -533,7 +522,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             m.embed_link = l1[i];
             m.embed_link_2 = l2[i];
         });
-        await VTeen.db.saveMovies(allMovies, `Reverse links for ${viewSeries}`);
+        currentSeries.episodes = seriesMovies;
+        await VTeen.db.saveSeries(currentSeries, `Reverse links for ${viewSeries}`);
         closeModal('modalTools');
         await loadSeriesData();
         showToast('✅ Đã đảo ngược toàn bộ link tập phim!');
@@ -542,8 +532,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Delete entire series
     document.getElementById('deleteSeriesBtn').addEventListener('click', async () => {
         if (!confirm('CẢNH BÁO: Xóa toàn bộ dữ liệu của phim này? Hành động này KHÔNG THỂ hoàn tác!')) return;
-        const remaining = allMovies.filter(m => !matchesSeries(m));
-        await VTeen.db.saveMovies(remaining, `Delete series ${viewSeries}`);
+        await VTeen.db.deleteSeries(currentSeries.slug, `Delete series ${viewSeries}`);
         window.location.href = 'suaphim.html';
     });
 

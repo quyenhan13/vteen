@@ -113,8 +113,8 @@
     </div>
 </footer>
 
-<script src="../assets/js/vteen-core.js"></script>
-<script src="../assets/js/universe-stream.js"></script>
+<script src="../assets/js/vteen-core.js?v=20261204"></script>
+<script src="../assets/js/universe-stream.js?v=20261204"></script>
 <script>
 function openTab(evt, tabName) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -137,11 +137,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     async function populateSeriesSelect() {
-        const all = await VTeen.db.getMovies();
-        const names = [...new Set(all.map(m => String(m.series_name || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+        const catalog = await VTeen.db.getCatalog();
         const sel = document.getElementById('existingSeriesSelect');
         sel.innerHTML = '<option value="">-- Chọn phim cần cập nhật --</option>' +
-            names.map(s => `<option value="${VTeen.escapeHtml(s)}">${VTeen.escapeHtml(s)}</option>`).join('');
+            catalog.map(s => `<option value="${VTeen.escapeHtml(s.slug)}">${VTeen.escapeHtml(s.display_name)}</option>`).join('');
     }
 
     await populateSeriesSelect();
@@ -153,6 +152,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const embedText = document.getElementById('embedLinks').value.trim();
         const file = document.getElementById('posterFile').files[0];
         let posterPath = document.getElementById('posterUrl').value.trim();
+        const extraGitEntries = [];
 
         let links = VTeen.processAndCleanLinks(embedText);
         if (type === 'single' && links.length > 0) links = [links[0]];
@@ -168,52 +168,64 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         try {
             if (file) {
-                const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-                const newName = `p_${ Math.floor(Date.now() / 1000) }_${ Math.random().toString(16).slice(2, 10) }.${ext}`;
-                const rel = `uploads/posters/${newName}`;
+                const check = await VTeen.validateUploadFile(file, {
+                    allowedExt: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif']
+                });
+                if (!check.ok) throw new Error(check.msg);
+
                 if (VTeen.github.isConfigured()) {
-                    await VTeen.github.uploadFile(rel, file, `Upload poster for ${titleBase}`);
-                    posterPath = rel;
+                    const prepared = await VTeen.prepareGitImageUpload(file, 'uploads/posters', 'p', {
+                        maxDim: 800,
+                        quality: 0.82,
+                        outType: 'image/webp'
+                    });
+                    posterPath = prepared.path;
+                    extraGitEntries.push(prepared.gitEntry);
                 } else {
+                    const compressed = await VTeen.compressImage(file, { maxDim: 800, quality: 0.8, outType: 'image/webp' });
                     posterPath = await new Promise(resolve => {
                         const r = new FileReader();
                         r.onload = () => resolve(r.result);
-                        r.readAsDataURL(file);
+                        r.readAsDataURL(compressed);
                     });
                 }
             }
 
-            const allMovies = await VTeen.db.getMovies();
-            let maxId = allMovies.reduce((acc, m) => Math.max(acc, parseInt(m.id, 10) || 0), 0);
-            const slug = VTeen.slugify(titleBase);
+            let slug = VTeen.slugify(titleBase);
+            const catalog = await VTeen.db.getCatalog();
+            if (catalog.some(c => c.slug === slug)) {
+                slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+            }
             const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+            const episodes = [];
 
-            links.forEach((link, idx) => {
-                maxId += 1;
+            for (let idx = 0; idx < links.length; idx++) {
                 const ep = type === 'single' ? 1 : (idx + 1);
                 let title = type === 'single' ? titleBase : `${titleBase} - Tập ${ep}`;
                 if (title.length > 100) title = title.slice(0, 95) + '...';
-
-                allMovies.push({
-                    id: maxId,
-                    title,
+                const id = await VTeen.db.nextEpisodeId();
+                episodes.push({
+                    id,
                     episode: ep,
-                    total_episodes: links.length,
-                    embed_link: link,
-                    embed_link_2: '',
-                    poster: posterPath,
-                    type,
-                    series_name: titleBase,
-                    slug,
-                    description: '',
-                    added_at: now
+                    title,
+                    embed_link: links[idx],
+                    embed_link_2: ''
                 });
-            });
+            }
 
-            await VTeen.db.saveMovies(allMovies, `Add new movie ${titleBase} (${links.length} eps)`);
+            await VTeen.db.saveSeries({
+                slug,
+                series_name: titleBase,
+                poster: posterPath,
+                type,
+                description: '',
+                updated_at: now,
+                episodes
+            }, `Add new movie ${titleBase} (${links.length} eps)`, extraGitEntries);
+
             await populateSeriesSelect();
             e.target.reset();
-            showMsg(`✅ Thành công! Đã thêm ${links.length} tập phim.`);
+            showMsg(`✅ Thành công! Đã thêm ${links.length} tập phim (1-Commit Git).`);
         } catch (err) {
             showMsg('❌ Lỗi: ' + err.message);
         } finally {
@@ -224,52 +236,50 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.getElementById('updateBatchForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const seriesName = document.getElementById('existingSeriesSelect').value;
+        const slug = document.getElementById('existingSeriesSelect').value;
         const links1 = VTeen.processAndCleanLinks(document.getElementById('linksSv1').value);
         const links2 = VTeen.processAndCleanLinks(document.getElementById('linksSv2').value);
         const max = Math.max(links1.length, links2.length);
 
-        if (!seriesName || max === 0) {
+        if (!slug || max === 0) {
             showMsg('❌ Vui lòng chọn bộ phim và dán danh sách link!');
             return;
         }
 
-        const allMovies = await VTeen.db.getMovies();
-        const sample = allMovies.find(m => m.series_name === seriesName) || {};
-        const slug = sample.slug || VTeen.slugify(seriesName);
-        let maxId = allMovies.reduce((acc, m) => Math.max(acc, parseInt(m.id, 10) || 0), 0);
-        let up = 0, add = 0;
+        const series = await VTeen.db.getSeries(slug);
+        if (!series) {
+            showMsg('❌ Không tìm thấy dữ liệu bộ phim!');
+            return;
+        }
+
+        let up = 0;
+        let add = 0;
+        const episodes = [...(series.episodes || [])];
 
         for (let i = 0; i < max; i++) {
             const ep = i + 1;
             const l1 = links1[i] || '';
             const l2 = links2[i] || '';
-            const existing = allMovies.find(m => m.series_name === seriesName && (parseInt(m.episode, 10) || 1) === ep);
+            const existing = episodes.find(m => (parseInt(m.episode, 10) || 1) === ep);
             if (existing) {
                 if (l1) existing.embed_link = l1;
                 if (l2) existing.embed_link_2 = l2;
                 up++;
             } else {
-                maxId += 1;
-                allMovies.push({
-                    id: maxId,
-                    title: `Tập ${ep}`,
+                const id = await VTeen.db.nextEpisodeId();
+                episodes.push({
+                    id,
                     episode: ep,
-                    total_episodes: 1,
+                    title: `${series.series_name} - Tập ${ep}`,
                     embed_link: l1,
-                    embed_link_2: l2,
-                    poster: sample.poster || '',
-                    type: 'series',
-                    series_name: seriesName,
-                    slug,
-                    description: sample.description || '',
-                    added_at: new Date().toISOString().replace('T', ' ').slice(0, 19)
+                    embed_link_2: l2
                 });
                 add++;
             }
         }
 
-        await VTeen.db.saveMovies(allMovies, `Batch update ${seriesName}`);
+        series.episodes = episodes;
+        await VTeen.db.saveSeries(series, `Batch update ${series.series_name}`);
         showMsg(`✅ Xong! (Thêm: ${add} | Cập nhật: ${up})`);
     });
 });

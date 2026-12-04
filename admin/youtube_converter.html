@@ -89,8 +89,8 @@
     </div>
 </div>
 
-<script src="../assets/js/vteen-core.js"></script>
-<script src="../assets/js/universe-stream.js"></script>
+<script src="../assets/js/vteen-core.js?v=20261204"></script>
+<script src="../assets/js/universe-stream.js?v=20261204"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     if (!VTeen.auth.isAdmin()) {
@@ -99,12 +99,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     let currentVideos = [];
-    const allMovies = await VTeen.db.getMovies();
-    const seriesNames = [...new Set(allMovies.map(m => m.series_name).filter(Boolean))].sort();
-    document.getElementById('series-list').innerHTML = seriesNames.map(s => `<option value="${VTeen.escapeHtml(s)}">`).join('');
+    const catalog = await VTeen.db.getCatalog();
+    document.getElementById('series-list').innerHTML = catalog.map(s => `<option value="${VTeen.escapeHtml(s.display_name)}">`).join('');
 
     document.getElementById('db-series').addEventListener('input', function () {
-        document.getElementById('db-slug').value = VTeen.slugify(this.value);
+        const val = this.value.trim();
+        const matched = catalog.find(c => c.display_name.toLowerCase() === val.toLowerCase());
+        document.getElementById('db-slug').value = matched ? matched.slug : VTeen.slugify(val);
     });
 
     async function fetchInfo(videoId) {
@@ -184,36 +185,39 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        const movies = await VTeen.db.getMovies();
-        let maxId = movies.reduce((acc, m) => Math.max(acc, parseInt(m.id, 10) || 0), 0);
+        const existingSeries = (await VTeen.db.getSeries(slug)) || (await VTeen.db.getSeriesByName(seriesName));
+        const finalSlug = existingSeries ? existingSeries.slug : slug;
+        const episodes = existingSeries ? [...(existingSeries.episodes || [])] : [];
 
-        currentVideos.forEach((item, idx) => {
+        for (let idx = 0; idx < currentVideos.length; idx++) {
+            const item = currentVideos[idx];
             const ep = startEp + idx;
-            const existing = movies.find(m => m.series_name === seriesName && (parseInt(m.episode, 10) || 1) === ep);
+            const existing = episodes.find(m => (parseInt(m.episode, 10) || 1) === ep);
             if (existing) {
                 if (server === 1) existing.embed_link = item.embed;
                 else existing.embed_link_2 = item.embed;
                 existing.title = item.title;
             } else {
-                maxId += 1;
-                movies.push({
-                    id: maxId,
-                    title: item.title,
+                const id = await VTeen.db.nextEpisodeId();
+                episodes.push({
+                    id,
                     episode: ep,
-                    total_episodes: currentVideos.length,
+                    title: item.title,
                     embed_link: server === 1 ? item.embed : '',
-                    embed_link_2: server === 2 ? item.embed : '',
-                    poster: item.poster,
-                    type: 'series',
-                    series_name: seriesName,
-                    slug,
-                    description: '',
-                    added_at: new Date().toISOString().replace('T', ' ').slice(0, 19)
+                    embed_link_2: server === 2 ? item.embed : ''
                 });
             }
-        });
+        }
 
-        await VTeen.db.saveMovies(movies, `Add ${currentVideos.length} YouTube episodes to ${seriesName}`);
+        await VTeen.db.saveSeries({
+            slug: finalSlug,
+            series_name: existingSeries ? existingSeries.series_name : seriesName,
+            poster: (existingSeries && existingSeries.poster) || (currentVideos[0] && currentVideos[0].poster) || '',
+            type: (existingSeries && existingSeries.type) || 'series',
+            description: (existingSeries && existingSeries.description) || '',
+            episodes
+        }, `Add ${currentVideos.length} YouTube episodes to ${seriesName}`);
+
         alert(`✅ Đã lưu thành công ${currentVideos.length} tập vào phim: ${seriesName}`);
     });
 });

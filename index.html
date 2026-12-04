@@ -163,9 +163,9 @@
     </div>
 </footer>
 
-<script src="assets/js/vteen-core.js"></script>
-<script src="assets/js/universe-stream.js"></script>
-<script src="assets/js/global.js" defer></script>
+<script src="assets/js/vteen-core.js?v=20261204"></script>
+<script src="assets/js/universe-stream.js?v=20261204"></script>
+<script src="assets/js/global.js?v=20261204" defer></script>
 <script>
 (function () {
     const params = new URLSearchParams(window.location.search);
@@ -363,30 +363,54 @@
                 const nowStr = now.toISOString().replace('T', ' ').slice(0, 19);
                 const year = now.getFullYear();
                 const month = String(now.getMonth() + 1).padStart(2, '0');
-                const fileName = `img_${code}${Date.now().toString(16).slice(-2)}.${ext}`;
-                const relPath = `uploads/${year}/${month}/${fileName}`;
+                const isVideo = ['mp4', 'mov', 'webm'].includes(ext);
 
                 let finalPath = '';
                 let driveId = '';
+                let finalSize = file.size;
+                let finalMime = file.type || (isVideo ? 'video/mp4' : 'image/jpeg');
+                let gitEntry = null;
 
                 if (VTeen.gdrive.isConfigured()) {
                     dropText.textContent = 'Dang tai len Google Drive 15GB...';
-                    const uploaded = await VTeen.gdrive.uploadFile(file, file.name);
+                    const toSend = isVideo ? file : await VTeen.compressImage(file, { maxDim: 1600, quality: 0.85, outType: 'image/jpeg' });
+                    const uploaded = await VTeen.gdrive.uploadFile(toSend, file.name);
                     driveId = uploaded.drive_id;
+                    finalSize = uploaded.file_size || toSend.size;
+                    finalMime = uploaded.mime_type || finalMime;
                 } else if (VTeen.github.isConfigured()) {
-                    dropText.textContent = 'Dang tai len Kho Git...';
-                    await VTeen.github.uploadFile(relPath, file, `Upload ${file.name} via VTEEN`);
-                    finalPath = relPath;
-                } else if (file.size <= 3 * 1024 * 1024) {
+                    if (isVideo && file.size > 15 * 1024 * 1024) {
+                        alert('Video lon hon 15 MB nen luu vao Google Drive 15GB (muc Driver) de giu kho Git nhe nhang!');
+                        return;
+                    }
+                    dropText.textContent = 'Dang nen & dong bo Kho Git...';
+                    if (!isVideo) {
+                        const prepared = await VTeen.prepareGitImageUpload(file, `uploads/${year}/${month}`, 'img', {
+                            maxDim: 1280,
+                            quality: 0.82,
+                            outType: 'image/webp'
+                        });
+                        finalPath = prepared.path;
+                        finalSize = prepared.size;
+                        finalMime = prepared.mimeType;
+                        gitEntry = prepared.gitEntry;
+                    } else {
+                        const relPath = `uploads/${year}/${month}/vid_${code}.${ext}`;
+                        const buf = await file.arrayBuffer();
+                        finalPath = relPath;
+                        gitEntry = { path: relPath, content: VTeen.github.arrayBufferToBase64(buf), encoding: 'base64' };
+                    }
+                } else if (file.size <= 3 * 1024 * 1024 && !isVideo) {
+                    const compressed = await VTeen.compressImage(file, { maxDim: 1080, quality: 0.8, outType: 'image/webp' });
+                    finalSize = compressed.size;
+                    finalMime = compressed.type || finalMime;
                     finalPath = await new Promise((resolve) => {
                         const reader = new FileReader();
                         reader.onload = () => resolve(reader.result);
-                        reader.readAsDataURL(file);
+                        reader.readAsDataURL(compressed);
                     });
                 } else {
                     alert('De upload file lon, vui long ket noi Google Drive 15GB trong tab Driver hoac cau hinh GitHub Token trong Admin!');
-                    dropZone.classList.remove('uploading');
-                    dropText.textContent = 'Chon hoac keo tha file';
                     return;
                 }
 
@@ -401,11 +425,10 @@
                     drive_id: driveId,
                     file_path: finalPath,
                     original_name: file.name,
-                    file_size: file.size,
+                    file_size: finalSize,
                     uploaded_at: nowStr
                 };
                 images.unshift(newEntry);
-                await VTeen.db.saveImages(images, `Add upload entry ${code}`);
 
                 driveFiles.unshift({
                     id: Date.now(),
@@ -414,11 +437,15 @@
                     account_key: driveId ? 'drive1' : 'git',
                     file_name: file.name,
                     file_path: finalPath,
-                    mime_type: file.type || (['mp4', 'mov', 'webm'].includes(ext) ? 'video/mp4' : 'image/jpeg'),
-                    file_size: file.size,
+                    mime_type: finalMime,
+                    file_size: finalSize,
                     created_at: nowStr
                 });
-                await VTeen.db.saveDriveFiles(driveFiles, `Add drive entry ${code}`);
+
+                await VTeen.db.saveMediaAndDrive(
+                    { images, driveFiles, gitEntry },
+                    `Upload media ${code} (${file.name})`
+                );
 
                 const fullShareUrl = new URL(`p.html?code=${code}`, window.location.href).href;
                 if (resultBox) resultBox.classList.add('is-visible');

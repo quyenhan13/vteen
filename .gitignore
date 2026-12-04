@@ -2,8 +2,23 @@
 *.log
 error_log
 cookie.txt
-nul_
+nul*
+*.tmp
+*.tmp.*
+*.bak
 scratch/
 nhvte1ln/
+
+# OS & Editor
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
+
+# Runtime & Secrets
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+node_modules/

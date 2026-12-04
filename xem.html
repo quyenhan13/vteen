@@ -7,9 +7,9 @@
     <title>Xem phim - VTEEN</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/vteen-all.css?v=20261009">
-    <link rel="stylesheet" href="assets/css/player-watch.css?v=20261009">
-    <link rel="stylesheet" href="assets/css/universe-stream.css?v=20261009">
+    <link rel="stylesheet" href="assets/css/vteen-all.css?v=20261204">
+    <link rel="stylesheet" href="assets/css/player-watch.css?v=20261204">
+    <link rel="stylesheet" href="assets/css/universe-stream.css?v=20261204">
 </head>
 <body class="universe-stream-page">
 <header class="navbar">
@@ -96,8 +96,8 @@
     </div>
 </footer>
 
-<script src="assets/js/vteen-core.js?v=20261009"></script>
-<script src="assets/js/universe-stream.js?v=20261009"></script>
+<script src="assets/js/vteen-core.js?v=20261204"></script>
+<script src="assets/js/universe-stream.js?v=20261204"></script>
 <script>
 (function () {
     let SERVERS = {};
@@ -252,26 +252,26 @@
             return;
         }
 
-        const allMovies = await VTeen.db.getMovies();
-        const episodes = allMovies
-            .filter(m => String(m.slug || '') === slug)
-            .sort((a, b) => (parseInt(a.episode, 10) || 1) - (parseInt(b.episode, 10) || 1));
+        const series = await VTeen.db.getSeries(slug);
+        const episodes = (series && Array.isArray(series.episodes))
+            ? [...series.episodes].sort((a, b) => (parseInt(a.episode, 10) || 1) - (parseInt(b.episode, 10) || 1))
+            : [];
 
-        if (!episodes.length) {
+        if (!series || !episodes.length) {
             window.location.replace('phim.html');
             return;
         }
 
         let currentMovie = episodes.find(m => (parseInt(m.episode, 10) || 1) === requestedEp) || episodes[0];
         const currentEpNum = parseInt(currentMovie.episode, 10) || 1;
-        const seriesName = currentMovie.series_name || currentMovie.title || 'Phim VTEEN';
+        const seriesName = series.series_name || currentMovie.title || 'Phim VTEEN';
         activeMeta = { seriesName, slug, epNum: currentEpNum };
 
         document.title = `Xem phim ${seriesName} Tập ${currentEpNum} - VTEEN`;
         document.getElementById('movieTitle').textContent = seriesName;
         document.getElementById('epBadge').textContent = `TẬP ${currentEpNum} / ${episodes.length}`;
         document.getElementById('movieDesc').textContent =
-            currentMovie.description || `Phim ${seriesName} đang được cập nhật thông tin chi tiết. Chúc bạn xem phim vui vẻ!`;
+            series.description || `Phim ${seriesName} đang được cập nhật thông tin chi tiết. Chúc bạn xem phim vui vẻ!`;
 
         SERVERS = {};
         let link1 = VTeen.normalizeMovieUrl(currentMovie.embed_link);

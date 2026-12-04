@@ -8,8 +8,8 @@
     <meta name="description" content="Kham pha kho phim khong lo tai VTEEN voi hang ngan bo phim bo, phim le moi nhat.">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/vteen-all.css?v=20261009">
-    <link rel="stylesheet" href="assets/css/universe-stream.css?v=20261009">
+    <link rel="stylesheet" href="assets/css/vteen-all.css?v=20261204">
+    <link rel="stylesheet" href="assets/css/universe-stream.css?v=20261204">
 </head>
 <body class="universe-stream-page">
 <header class="navbar">
@@ -72,6 +72,11 @@
     <section class="movie-section">
         <div class="search-result-title" id="searchResultTitle" style="display:none;"></div>
         <div class="movie-grid" id="movieGrid"></div>
+        <div id="loadMoreWrap" style="text-align:center;margin:26px 0 10px;display:none;">
+            <button type="button" id="loadMoreBtn" class="btn-tool" style="cursor:pointer;">
+                <i class="fa-solid fa-plus"></i> XEM THEM (<span id="remainCount">0</span>)
+            </button>
+        </div>
     </section>
 </main>
 
@@ -95,8 +100,8 @@
     </div>
 </footer>
 
-<script src="assets/js/vteen-core.js?v=20261009"></script>
-<script src="assets/js/universe-stream.js?v=20261009"></script>
+<script src="assets/js/vteen-core.js?v=20261204"></script>
+<script src="assets/js/universe-stream.js?v=20261204"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     const session = VTeen.auth.getSession();
@@ -122,14 +127,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     const movieGrid = document.getElementById('movieGrid');
     const totalCountEl = document.getElementById('totalMoviesCount');
     const fallbackPoster = VTeen.getFallbackPoster();
+    const loadMoreWrap = document.getElementById('loadMoreWrap');
+    const loadMoreBtn = document.getElementById('loadMoreBtn');
+    const remainEl = document.getElementById('remainCount');
+    let movieListCache = [];
+    let shownCount = 0;
+    let searchTimer = null;
 
     const params = new URLSearchParams(window.location.search);
     const initialSearch = params.get('search') || '';
     searchInput.value = initialSearch;
 
-    async function renderMovies(query) {
+    async function renderMovies(query, append = false) {
         const q = String(query || '').trim();
-        const movies = await VTeen.db.getGroupedMovies(q);
+        if (!append) {
+            movieListCache = await VTeen.db.getGroupedMovies(q);
+            shownCount = 0;
+        }
+        const movies = movieListCache;
         totalCountEl.textContent = movies.length;
 
         if (q !== '') {
@@ -147,10 +162,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <p>Khong co phim nao khop voi tu khoa cua ban.</p>
                 </div>
             `;
+            loadMoreWrap.style.display = 'none';
             return;
         }
 
-        movieGrid.innerHTML = movies.map(m => {
+        const PAGE = 48;
+        const next = movies.slice(shownCount, shownCount + PAGE);
+        shownCount += next.length;
+
+        const html = next.map(m => {
             const name = VTeen.escapeHtml(m.display_name || 'Khong ro ten');
             const slug = encodeURIComponent(m.slug || '');
             const posterUrl = VTeen.escapeHtml(VTeen.getPosterUrl(m.poster));
@@ -178,6 +198,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </a>
             `;
         }).join('');
+
+        if (append) {
+            movieGrid.insertAdjacentHTML('beforeend', html);
+        } else {
+            movieGrid.innerHTML = html;
+        }
+
+        const remain = movies.length - shownCount;
+        if (remain > 0) {
+            loadMoreWrap.style.display = 'block';
+            remainEl.textContent = remain;
+        } else {
+            loadMoreWrap.style.display = 'none';
+        }
     }
 
     function createParticles() {
@@ -198,11 +232,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     searchForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        clearTimeout(searchTimer);
         renderMovies(searchInput.value);
     });
 
+    // Debounce 250ms: go phim go lien tuc chi render 1 lan
     searchInput.addEventListener('input', () => {
-        renderMovies(searchInput.value);
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => renderMovies(searchInput.value), 250);
+    });
+
+    loadMoreBtn.addEventListener('click', () => {
+        renderMovies(searchInput.value, true);
     });
 });
 </script>

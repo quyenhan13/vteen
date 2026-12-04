@@ -201,10 +201,16 @@
             </div>
         </div>
 
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;margin-bottom:6px;">
+            <input type="checkbox" id="ghRemember" checked style="width:16px;height:16px;accent-color:#00f2ff;">
+            <span>Ghi nhớ Token trên thiết bị này (bỏ chọn nếu chỉ muốn giữ trong phiên trình duyệt hiện tại)</span>
+        </label>
+
         <div class="git-actions">
             <button type="button" class="git-btn primary" id="saveGhConfigBtn"><i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình GitHub</button>
-            <button type="button" class="git-btn" id="syncNowBtn"><i class="fa-solid fa-cloud-arrow-up"></i> Đồng bộ dữ liệu lên GitHub ngay</button>
-            <button type="button" class="git-btn" id="exportJsonBtn"><i class="fa-solid fa-download"></i> Tải file movies.json về máy</button>
+            <button type="button" class="git-btn" id="syncNowBtn"><i class="fa-solid fa-cloud-arrow-up"></i> Đồng bộ 1-Commit lên GitHub</button>
+            <button type="button" class="git-btn" id="exportJsonBtn"><i class="fa-solid fa-download"></i> Xuất bản sao lưu JSON</button>
+            <button type="button" class="git-btn" id="clearCacheBtn" style="border-color:rgba(245,158,11,0.35);color:#fbbf24;"><i class="fa-solid fa-broom"></i> Làm mới bộ đệm máy</button>
         </div>
         <div id="ghMsg" style="margin-top:12px;font-size:13px;font-weight:700;color:#34d399;display:none;"></div>
     </div>
@@ -264,8 +270,8 @@
     </div>
 </footer>
 
-<script src="../assets/js/vteen-core.js"></script>
-<script src="../assets/js/universe-stream.js"></script>
+<script src="../assets/js/vteen-core.js?v=20261204"></script>
+<script src="../assets/js/universe-stream.js?v=20261204"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const loginSec = document.getElementById('adminLoginSection');
@@ -292,6 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ghRepo').value = cfg.repo || '';
         document.getElementById('ghBranch').value = cfg.branch || 'main';
         document.getElementById('ghToken').value = cfg.token || '';
+        document.getElementById('ghRemember').checked = cfg.remember !== false;
 
         const badge = document.getElementById('ghStatusBadge');
         if (VTeen.github.isConfigured()) {
@@ -374,7 +381,8 @@ document.addEventListener('DOMContentLoaded', () => {
             owner: document.getElementById('ghOwner').value,
             repo: document.getElementById('ghRepo').value,
             branch: document.getElementById('ghBranch').value,
-            token: document.getElementById('ghToken').value
+            token: document.getElementById('ghToken').value,
+            remember: document.getElementById('ghRemember').checked
         });
         loadGhConfigUI();
         showGhMsg('✅ Đã lưu cấu hình GitHub thành công!');
@@ -385,29 +393,49 @@ document.addEventListener('DOMContentLoaded', () => {
             showGhMsg('⚠️ Vui lòng nhập đầy đủ Owner, Repo và Token trước khi đồng bộ!', true);
             return;
         }
-        showGhMsg('⏳ Đang đẩy dữ liệu movies.json, images.json & drive.json lên GitHub...');
+        showGhMsg('⏳ Đang đóng gói dữ liệu Sharded JSON & đẩy 1-Commit lên GitHub...');
         try {
-            const [movies, images, driveFiles] = await Promise.all([
-                VTeen.db.getMovies(),
+            const [catalog, images, driveFiles, ver] = await Promise.all([
+                VTeen.db.getCatalog(),
                 VTeen.db.getImages(),
-                VTeen.db.getDriveFiles()
+                VTeen.db.getDriveFiles(),
+                VTeen.getDataVersion(true)
             ]);
-            await VTeen.github.saveJsonFile('data/movies.json', movies, 'Sync movies.json from VTEEN Admin');
-            await VTeen.github.saveJsonFile('data/images.json', images, 'Sync images.json from VTEEN Admin');
-            await VTeen.github.saveJsonFile('data/drive.json', driveFiles, 'Sync drive.json from VTEEN Admin');
-            showGhMsg('✅ Đã đồng bộ dữ liệu lên kho GitHub thành công!');
+            const shards = await Promise.all(catalog.map(c => VTeen.db.getSeries(c.slug)));
+            const changes = [
+                { path: 'data/catalog.json', content: JSON.stringify(catalog, null, 2) + '\n' },
+                { path: 'data/images.json', content: JSON.stringify(images, null, 2) + '\n' },
+                { path: 'data/drive.json', content: JSON.stringify(driveFiles.slice(0, 200), null, 2) + '\n' },
+                { path: 'data/version.json', content: JSON.stringify(ver, null, 2) + '\n' }
+            ];
+            shards.forEach(s => {
+                if (s && s.slug) {
+                    changes.push({ path: `data/series/${s.slug}.json`, content: JSON.stringify(s, null, 2) + '\n' });
+                }
+            });
+            const res = await VTeen.github.commitBatch(changes, 'Sync sharded database from VTEEN Admin');
+            showGhMsg(res.unchanged
+                ? '✅ Kho GitHub đã khớp 100%, không cần tạo thêm commit dư!'
+                : '✅ Đã đồng bộ toàn bộ dữ liệu lên kho GitHub chỉ trong 1 Commit!');
         } catch (err) {
             showGhMsg('❌ Lỗi đồng bộ GitHub: ' + err.message, true);
         }
     });
 
     document.getElementById('exportJsonBtn').addEventListener('click', async () => {
-        const movies = await VTeen.db.getMovies();
-        const blob = new Blob([JSON.stringify(movies, null, 2)], { type: 'application/json' });
+        const catalog = await VTeen.db.getCatalog();
+        const seriesList = await Promise.all(catalog.map(c => VTeen.db.getSeries(c.slug)));
+        const backup = { exported_at: new Date().toISOString(), catalog, series: seriesList.filter(Boolean) };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'movies.json';
+        a.download = `vteen-backup-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
+    });
+
+    document.getElementById('clearCacheBtn').addEventListener('click', () => {
+        VTeen.db.clearLocalOverrides();
+        showGhMsg('✅ Đã làm mới toàn bộ bộ đệm dữ liệu trên trình duyệt!');
     });
 
     document.getElementById('saveGdConfigBtn').addEventListener('click', async () => {

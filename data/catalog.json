@@ -1,0 +1,443 @@
+[
+  {
+    "slug": "bao-lien-dang-2005-35-tap",
+    "display_name": "Bảo Liên Đăng 2005 – 35 Tập",
+    "poster": "uploads/posters/poster_1776437705716.jpg",
+    "type": "series",
+    "total_eps": 35,
+    "latest_ep": 35,
+    "updated_at": "2026-04-17 21:55:05"
+  },
+  {
+    "slug": "bao-lien-dang-tien-truyen-2009-46-tap",
+    "display_name": "Bảo Liên Đăng Tiền Truyện 2009 – 46 Tập",
+    "poster": "uploads/posters/poster_1776437616457.jpg",
+    "type": "series",
+    "total_eps": 46,
+    "latest_ep": 46,
+    "updated_at": "2026-04-17 21:53:36"
+  },
+  {
+    "slug": "bao-thanh-thien-1993",
+    "display_name": "Bao Thanh Thiên 1993",
+    "poster": "uploads/posters/p_1777516904_30ee189e.jpg",
+    "type": "series",
+    "total_eps": 22,
+    "latest_ep": 22,
+    "updated_at": "2026-04-30 09:41:44"
+  },
+  {
+    "slug": "bao-thanh-thien-1993-phan-3",
+    "display_name": "Bao Thanh Thiên 1993 (Phần 3)",
+    "poster": "uploads/posters/p_1777516544_ed319b81.jpg",
+    "type": "series",
+    "total_eps": 21,
+    "latest_ep": 21,
+    "updated_at": "2026-04-30 09:35:44"
+  },
+  {
+    "slug": "bao-thanh-thien-1993-phan-4",
+    "display_name": "Bao Thanh Thiên 1993 (Phần 4)",
+    "poster": "uploads/posters/p_1777517057_0e059211.jpg",
+    "type": "series",
+    "total_eps": 23,
+    "latest_ep": 23,
+    "updated_at": "2026-04-30 09:44:17"
+  },
+  {
+    "slug": "bao-thanh-thien-1993-phan-5",
+    "display_name": "Bao Thanh Thiên 1993 (Phần 5)",
+    "poster": "uploads/posters/p_1777515880_f2b6edb6.jpg",
+    "type": "series",
+    "total_eps": 24,
+    "latest_ep": 24,
+    "updated_at": "2026-04-30 09:24:40"
+  },
+  {
+    "slug": "bao-thanh-thien-1993-phan-6",
+    "display_name": "Bao Thanh Thiên 1993 (Phần 6)",
+    "poster": "uploads/posters/p_1777516016_af81611a.jpg",
+    "type": "series",
+    "total_eps": 24,
+    "latest_ep": 24,
+    "updated_at": "2026-04-30 09:26:56"
+  },
+  {
+    "slug": "bao-thanh-thien-1993-phan-7-8-9-10",
+    "display_name": "Bao Thanh Thiên 1993 (Phần 7 8 9 10 )",
+    "poster": "uploads/posters/p_1777517500_aef994eb.jpg",
+    "type": "series",
+    "total_eps": 97,
+    "latest_ep": 97,
+    "updated_at": "2026-04-30 09:51:40"
+  },
+  {
+    "slug": "chung-quy-troc-yeu-ky",
+    "display_name": "Chung Quỳ Tróc Yêu Ký",
+    "poster": "uploads/posters/p_1777515658_4726508b.jpg",
+    "type": "series",
+    "total_eps": 55,
+    "latest_ep": 55,
+    "updated_at": "2026-04-30 09:20:58"
+  },
+  {
+    "slug": "cong-chua-than-tham",
+    "display_name": "Công Chúa Thần Thám",
+    "poster": "uploads/posters/p_1777516099_1cc7cec8.jpg",
+    "type": "series",
+    "total_eps": 25,
+    "latest_ep": 25,
+    "updated_at": "2026-04-30 09:28:19"
+  },
+  {
+    "slug": "dai-tong-bac-dau-tu",
+    "display_name": "Đại Tống Bắc Đẩu Tư",
+    "poster": "uploads/posters/poster_1777077666979.jpg",
+    "type": "series",
+    "total_eps": 36,
+    "latest_ep": 36,
+    "updated_at": "2026-04-25 07:41:06"
+  },
+  {
+    "slug": "dao-mo-but-ky-chung-cuc-but-ky-2020-36-tap",
+    "display_name": "Đạo Mộ Bút Ký: Chung Cực Bút Ký 2020 – 36 Tập",
+    "poster": "uploads/posters/poster_1776484657301.jpg",
+    "type": "series",
+    "total_eps": 36,
+    "latest_ep": 36,
+    "updated_at": "2026-04-18 10:57:37"
+  },
+  {
+    "slug": "dao-mo-but-ky-no-hai-tiem-sa-2019-40-tap",
+    "display_name": "Đạo Mộ Bút Ký: Nộ Hải Tiềm Sa 2019 – 40 Tập",
+    "poster": "uploads/posters/poster_1776485008131.jpg",
+    "type": "series",
+    "total_eps": 40,
+    "latest_ep": 40,
+    "updated_at": "2026-04-18 11:03:28"
+  },
+  {
+    "slug": "dao-mo-but-ky-sa-hai-lang-mo-bien-2018-52-tap",
+    "display_name": "Đạo Mộ Bút Ký: Sa Hải – Lăng Mộ Biển 2018 – 52 Tập",
+    "poster": "uploads/posters/poster_1776485068231.jpg",
+    "type": "series",
+    "total_eps": 52,
+    "latest_ep": 52,
+    "updated_at": "2026-04-18 11:04:28"
+  },
+  {
+    "slug": "dao-mo-but-ky-trung-khoi-cuc-hai-thinh-loi-2020-62-tap",
+    "display_name": "Đạo Mộ Bút Ký: Trùng Khởi – Cực Hải Thịnh Lôi 2020 – 62 Tập",
+    "poster": "uploads/posters/poster_1776484924841.jpg",
+    "type": "series",
+    "total_eps": 62,
+    "latest_ep": 62,
+    "updated_at": "2026-04-18 11:02:04"
+  },
+  {
+    "slug": "dao-mo-but-ky-van-dinh-thien-cung-2021-24-tap",
+    "display_name": "Đạo Mộ Bút Ký: Vân Đỉnh Thiên Cung 2021 – 24 Tập",
+    "poster": "uploads/posters/poster_1776484833634.jpg",
+    "type": "series",
+    "total_eps": 24,
+    "latest_ep": 24,
+    "updated_at": "2026-04-18 11:00:33"
+  },
+  {
+    "slug": "hien-vien-kiem-han-chi-van-trieu-mo-song-hung",
+    "display_name": "Hiên Viên Kiếm Hán Chi Vân (Triều Mộ Song Hùng)",
+    "poster": "uploads/posters/poster_1777077534712.jpg",
+    "type": "series",
+    "total_eps": 58,
+    "latest_ep": 58,
+    "updated_at": "2026-04-25 07:38:54"
+  },
+  {
+    "slug": "kiem-vuong-trieu",
+    "display_name": "Kiếm Vương Triều",
+    "poster": "uploads/posters/p_1777514567_a551b3c4.jpg",
+    "type": "series",
+    "total_eps": 34,
+    "latest_ep": 34,
+    "updated_at": "2026-04-30 09:02:47"
+  },
+  {
+    "slug": "ma-thoi-den-chi-no-tinh-tuong-tay-2019-21-tap",
+    "display_name": "Ma Thổi Đèn: Chi Nộ Tinh Tương Tây 2019 – 21 Tập",
+    "poster": "uploads/posters/poster_1776483476820.jpg",
+    "type": "series",
+    "total_eps": 21,
+    "latest_ep": 21,
+    "updated_at": "2026-04-18 10:37:56"
+  },
+  {
+    "slug": "ma-thoi-den-me-dong-long-linh-2020-18-tap",
+    "display_name": "Ma Thổi Đèn: Mê Động Long Lĩnh 2020 – 18 Tập",
+    "poster": "uploads/posters/poster_1776483411356.jpg",
+    "type": "series",
+    "total_eps": 18,
+    "latest_ep": 18,
+    "updated_at": "2026-04-18 10:36:51"
+  },
+  {
+    "slug": "ma-thoi-den-mo-hoang-bi-tu-2017-20-tap",
+    "display_name": "Ma Thổi Đèn: Mộ Hoàng Bì Tử 2017 – 20 Tập",
+    "poster": "uploads/posters/poster_1776483531356.jpg",
+    "type": "series",
+    "total_eps": 20,
+    "latest_ep": 20,
+    "updated_at": "2026-04-18 10:38:51"
+  },
+  {
+    "slug": "ma-thoi-den-muc-da-quy-su-2017-24-tap",
+    "display_name": "Ma Thổi Đèn: Mục Dã Quỷ Sự 2017 – 24 Tập",
+    "poster": "uploads/posters/poster_1776483591805.jpg",
+    "type": "series",
+    "total_eps": 24,
+    "latest_ep": 24,
+    "updated_at": "2026-04-24 21:01:40"
+  },
+  {
+    "slug": "ma-thoi-den-nam-hai-quy-hu-2023-16-tap",
+    "display_name": "Ma Thổi Đèn: Nam Hải Quy Hư 2023 – 16 Tập",
+    "poster": "uploads/posters/poster_1776483253678.jpg",
+    "type": "series",
+    "total_eps": 16,
+    "latest_ep": 16,
+    "updated_at": "2026-04-18 10:34:13"
+  },
+  {
+    "slug": "ma-thoi-den-nam-hai-quy-hu-2025-17-tap",
+    "display_name": "Ma Thổi Đèn: Nam Hải Quy Hư 2025 – 17 Tập",
+    "poster": "uploads/posters/poster_1776483023630.jpg",
+    "type": "series",
+    "total_eps": 17,
+    "latest_ep": 17,
+    "updated_at": "2026-04-18 10:30:23"
+  },
+  {
+    "slug": "ma-thoi-den-than-cung-con-luan-2022-16-tap",
+    "display_name": "Ma Thổi Đèn: Thần Cung Côn Luân 2022 – 16 Tập",
+    "poster": "uploads/posters/poster_1776483313996.jpg",
+    "type": "series",
+    "total_eps": 16,
+    "latest_ep": 16,
+    "updated_at": "2026-04-18 10:35:13"
+  },
+  {
+    "slug": "ma-thoi-den-tinh-tuyet-co-thanh-dien-anh-tap-full",
+    "display_name": "Ma Thổi Đèn: Tinh Tuyệt Cổ Thành (Điện Ảnh)  -  Tập Full",
+    "poster": "uploads/posters/poster_1777020505826.jpg",
+    "type": "single",
+    "total_eps": 1,
+    "latest_ep": 1,
+    "updated_at": "2026-04-24 15:48:25"
+  },
+  {
+    "slug": "ma-thoi-den-tinh-tuyet-co-thanh-2016-21-tap",
+    "display_name": "Ma Thổi Đèn: Tinh Tuyệt Cổ Thành 2016 – 21 Tập",
+    "poster": "uploads/posters/poster_1776472667948.jpg",
+    "type": "series",
+    "total_eps": 21,
+    "latest_ep": 21,
+    "updated_at": "2026-04-18 07:37:47"
+  },
+  {
+    "slug": "ma-thoi-den-van-nam-trung-coc-2021-16-tap",
+    "display_name": "Ma Thổi Đèn: Vân Nam Trùng Cốc 2021 – 16 Tập",
+    "poster": "uploads/posters/poster_1776483359548.jpg",
+    "type": "series",
+    "total_eps": 16,
+    "latest_ep": 16,
+    "updated_at": "2026-04-18 10:35:59"
+  },
+  {
+    "slug": "phong-van",
+    "display_name": "Phong Vân",
+    "poster": "uploads/posters/p_1777483266_c8f26b56.jpg",
+    "type": "series",
+    "total_eps": 44,
+    "latest_ep": 44,
+    "updated_at": "2026-04-30 00:21:06"
+  },
+  {
+    "slug": "song-long-dai-duong-2004-42-tap",
+    "display_name": "Song Long Đại Đường 2004 – 42 Tập",
+    "poster": "uploads/posters/poster_1776437313471.jpg",
+    "type": "series",
+    "total_eps": 42,
+    "latest_ep": 42,
+    "updated_at": "2026-04-17 21:48:33"
+  },
+  {
+    "slug": "tan-thien-long-bat-bo-2021",
+    "display_name": "Tân Thiên Long Bát Bộ 2021",
+    "poster": "uploads/posters/p_1777516469_a3ac99ae.jpg",
+    "type": "series",
+    "total_eps": 50,
+    "latest_ep": 50,
+    "updated_at": "2026-04-30 09:34:29"
+  },
+  {
+    "slug": "than-tham-bao-thanh-thien",
+    "display_name": "Thần Thám Bao Thanh Thiên",
+    "poster": "uploads/posters/poster_1777077119595.jpg",
+    "type": "series",
+    "total_eps": 41,
+    "latest_ep": 41,
+    "updated_at": "2026-04-25 07:31:59"
+  },
+  {
+    "slug": "than-tham-dich-nhan-kiet-phan-1-ky-an-trieu-vu-2004-34-tap",
+    "display_name": "Thần Thám Địch Nhân Kiệt (Phần 1): Kỳ Án Triều Vũ 2004 – 34 Tập",
+    "poster": "uploads/posters/poster_1776436786221.jpg",
+    "type": "series",
+    "total_eps": 35,
+    "latest_ep": 35,
+    "updated_at": "2026-04-17 21:40:10"
+  },
+  {
+    "slug": "than-tham-dich-nhan-kiet-2006-phan-02-40-tap",
+    "display_name": "Thần Thám Địch Nhân Kiệt 2006 (Phần 02) – 40 Tập",
+    "poster": "https://clbphimxua.com/wp-content/uploads/2023/07/7d18bb115eb9497b903806b332e5db39_grande.jpg",
+    "type": "series",
+    "total_eps": 40,
+    "latest_ep": 40,
+    "updated_at": "2026-04-19 10:42:45"
+  },
+  {
+    "slug": "than-tham-dich-nhan-kiet-2008-phan-03-48-tap",
+    "display_name": "Thần Thám Địch Nhân Kiệt 2008 (Phần 03) – 48 Tập",
+    "poster": "https://clbphimxua.com/wp-content/uploads/2023/07/n78G94vRbajhM62I5ickmTMkYQQ-e1688971421591.jpg",
+    "type": "series",
+    "total_eps": 48,
+    "latest_ep": 48,
+    "updated_at": "2026-04-19 10:41:57"
+  },
+  {
+    "slug": "than-tham-dich-nhan-kiet-2010-phan-04-44-tap",
+    "display_name": "Thần Thám Địch Nhân Kiệt 2010 (Phần 04) – 44 Tập",
+    "poster": "https://clbphimxua.com/wp-content/uploads/2023/07/zrrnZIIWRw4Vy0vFoN6ag6zP9OJ-e1688985436597.jpg",
+    "type": "series",
+    "total_eps": 44,
+    "latest_ep": 44,
+    "updated_at": "2026-04-19 10:43:09"
+  },
+  {
+    "slug": "than-tham-dich-nhan-kiet-tien-truyen",
+    "display_name": "Thần Thám Địch Nhân Kiệt Tiền Truyện",
+    "poster": "uploads/posters/poster_1777043268229.jpg",
+    "type": "series",
+    "total_eps": 42,
+    "latest_ep": 42,
+    "updated_at": "2026-04-24 22:07:48"
+  },
+  {
+    "slug": "thien-co-quyet-tran",
+    "display_name": "Thiên Cổ Quyết Trần",
+    "poster": "uploads/posters/p_1777516343_c10e6cab.jpg",
+    "type": "series",
+    "total_eps": 49,
+    "latest_ep": 49,
+    "updated_at": "2026-04-30 09:32:23"
+  },
+  {
+    "slug": "thiet-dien-ngu-su",
+    "display_name": "Thiết Diện Ngự Sử",
+    "poster": "uploads/posters/p_1777516744_ae082a07.jpg",
+    "type": "series",
+    "total_eps": 35,
+    "latest_ep": 35,
+    "updated_at": "2026-04-30 09:39:04"
+  },
+  {
+    "slug": "thiet-dien-ngu-su-2",
+    "display_name": "Thiết Diện Ngự Sử 2",
+    "poster": "uploads/posters/p_1777516632_88ad135d.jpg",
+    "type": "series",
+    "total_eps": 40,
+    "latest_ep": 40,
+    "updated_at": "2026-04-30 09:37:12"
+  },
+  {
+    "slug": "thieu-lam-tang-kinh-cac",
+    "display_name": "Thiếu Lâm Tàng Kinh Các",
+    "poster": "uploads/posters/p_1777515170_62eae8ec.jpg",
+    "type": "series",
+    "total_eps": 65,
+    "latest_ep": 65,
+    "updated_at": "2026-04-30 09:12:50"
+  },
+  {
+    "slug": "thieu-nien-than-tham-dich-nhan-kiet",
+    "display_name": "Thiếu Niên Thần Thám Địch Nhân Kiệt",
+    "poster": "uploads/posters/poster_1777043393839.jpg",
+    "type": "series",
+    "total_eps": 40,
+    "latest_ep": 40,
+    "updated_at": "2026-04-24 22:09:53"
+  },
+  {
+    "slug": "thong-thien-dich-nhan-kiet",
+    "display_name": "Thông Thiên Địch Nhân Kiệt",
+    "poster": "uploads/posters/poster_1777078414518.jpg",
+    "type": "series",
+    "total_eps": 66,
+    "latest_ep": 66,
+    "updated_at": "2026-04-25 07:53:34"
+  },
+  {
+    "slug": "thuoc-dao-mon-truyen-ky",
+    "display_name": "Thước Đao Môn Truyền Kỳ",
+    "poster": "uploads/posters/poster_1777079252132.jpg",
+    "type": "series",
+    "total_eps": 36,
+    "latest_ep": 36,
+    "updated_at": "2026-04-25 08:07:32"
+  },
+  {
+    "slug": "thuong-co-mat-uoc",
+    "display_name": "Thượng Cổ Mật Ước",
+    "poster": "uploads/posters/poster_1777078180600.jpg",
+    "type": "series",
+    "total_eps": 45,
+    "latest_ep": 45,
+    "updated_at": "2026-04-25 07:49:40"
+  },
+  {
+    "slug": "tro-ve-trieu-minh-lam-vuong-gia",
+    "display_name": "Trở Về Triều Minh Làm Vương Gia",
+    "poster": "uploads/posters/p_1777514956_753a8e6e.jpg",
+    "type": "series",
+    "total_eps": 40,
+    "latest_ep": 40,
+    "updated_at": "2026-04-30 09:09:16"
+  },
+  {
+    "slug": "truyen-ky-to-mat-nhi",
+    "display_name": "Truyền Kỳ Tô Mạt Nhi",
+    "poster": "uploads/posters/p_1777513951_264f1bde.jpg",
+    "type": "series",
+    "total_eps": 40,
+    "latest_ep": 40,
+    "updated_at": "2026-04-30 08:52:31"
+  },
+  {
+    "slug": "truong-an-tam-quai-tham",
+    "display_name": "Trường An Tam Quái Thám",
+    "poster": "uploads/posters/p_1777516195_16ccc86b.jpg",
+    "type": "series",
+    "total_eps": 38,
+    "latest_ep": 38,
+    "updated_at": "2026-04-30 09:29:55"
+  },
+  {
+    "slug": "y-thien-do-long-ky",
+    "display_name": "Ỷ Thiên Đồ Long Ký",
+    "poster": "uploads/posters/poster_1777077294131.jpg",
+    "type": "series",
+    "total_eps": 40,
+    "latest_ep": 40,
+    "updated_at": "2026-04-25 07:34:54"
+  }
+]

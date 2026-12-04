@@ -59,8 +59,8 @@
     </div>
 </footer>
 
-<script src="../assets/js/vteen-core.js"></script>
-<script src="../assets/js/universe-stream.js"></script>
+<script src="../assets/js/vteen-core.js?v=20261204"></script>
+<script src="../assets/js/universe-stream.js?v=20261204"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     if (!VTeen.auth.isAdmin()) {
@@ -75,13 +75,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const grid = document.getElementById('mediaGrid');
         grid.innerHTML = files.map(f => {
-            const ext = (String(f.file_path || '').split('.').pop() || '').toLowerCase();
+            const ext = (String(f.file_path || f.original_name || '').split('.').pop() || '').toLowerCase();
             const isVideo = ['mp4', 'mov', 'webm'].includes(ext);
-            const src = VTeen.url(f.file_path);
+            const cleanDriveId = VTeen.sanitizeDriveId(f.drive_id);
+            const src = f.file_path
+                ? VTeen.url(f.file_path)
+                : (cleanDriveId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(cleanDriveId)}&sz=w600` : '');
 
             return `
                 <div class="card" style="position:relative;">
-                    ${isVideo
+                    ${isVideo && f.file_path
                         ? `<video muted><source src="${VTeen.escapeHtml(src)}" type="video/mp4"></video>`
                         : `<img src="${VTeen.escapeHtml(src)}" alt="${VTeen.escapeHtml(f.short_code)}">`
                     }
@@ -94,17 +97,31 @@ document.addEventListener('DOMContentLoaded', async () => {
             btn.addEventListener('click', async () => {
                 if (!confirm('Xóa file này?')) return;
                 const code = btn.dataset.code;
-                const current = await VTeen.db.getImages();
-                const target = current.find(i => i.short_code === code);
-                const updated = current.filter(i => i.short_code !== code);
-                if (target && target.file_path && !target.file_path.startsWith('data:') && VTeen.github.isConfigured()) {
-                    try {
-                        await VTeen.github.deleteContent(target.file_path, `Delete ${target.file_path}`);
-                    } catch (e) {}
+                const [currentImages, currentDrive] = await Promise.all([
+                    VTeen.db.getImages(),
+                    VTeen.db.getDriveFiles()
+                ]);
+                const target = currentImages.find(i => i.short_code === code);
+                const updatedImages = currentImages.filter(i => i.short_code !== code);
+                const updatedDrive = currentDrive.filter(d => d.short_code !== code);
+                let gitDeleteEntry = null;
+
+                if (target && target.drive_id && VTeen.gdrive && VTeen.gdrive.isConfigured()) {
+                    await VTeen.gdrive.deleteFile(target.drive_id);
                 }
-                await VTeen.db.saveImages(updated, `Delete upload ${code}`);
+                if (target && target.file_path && !String(target.file_path).startsWith('data:')) {
+                    const stillUsed = updatedImages.some(i => i.file_path === target.file_path) ||
+                        updatedDrive.some(d => d.file_path === target.file_path);
+                    if (!stillUsed) {
+                        gitDeleteEntry = { path: target.file_path, delete: true };
+                    }
+                }
+                await VTeen.db.saveMediaAndDrive(
+                    { images: updatedImages, driveFiles: updatedDrive, gitEntry: gitDeleteEntry },
+                    `Delete upload ${code}`
+                );
                 const msgBox = document.getElementById('msgBox');
-                msgBox.textContent = '✅ Đã xóa file thành công!';
+                msgBox.textContent = '✅ Đã xóa file thành công (1-Commit Git)!';
                 msgBox.style.display = 'block';
                 await renderMedia();
             });

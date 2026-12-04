@@ -90,8 +90,8 @@
     </div>
 </footer>
 
-<script src="../assets/js/vteen-core.js"></script>
-<script src="../assets/js/universe-stream.js"></script>
+<script src="../assets/js/vteen-core.js?v=20261204"></script>
+<script src="../assets/js/universe-stream.js?v=20261204"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     if (!VTeen.auth.isAdmin()) {
@@ -106,41 +106,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     const episodesCountEl = document.getElementById('episodesCount');
     const sectionNote = document.getElementById('sectionNote');
     const fallbackPoster = VTeen.getFallbackPoster();
+    const ADMIN_PAGE = 60;
+    let adminListCache = [];
+    let adminShown = 0;
+    let adminTimer = null;
 
-    async function renderList(q = '') {
-        const all = await VTeen.db.getMovies();
-        const query = String(q || '').trim().toLowerCase();
-        const groups = new Map();
+    async function renderList(q = '', append = false) {
+        if (!append) {
+            adminListCache = await VTeen.db.getGroupedMovies(q);
+            adminShown = 0;
 
-        for (const row of all) {
-            const title = String(row.title || '');
-            const sName = String(row.series_name || '').trim() || 'Phim lẻ';
-            if (query && !sName.toLowerCase().includes(query) && !title.toLowerCase().includes(query)) {
-                continue;
-            }
-            const ep = parseInt(row.episode, 10) || 1;
-            const g = groups.get(sName);
-            if (!g) {
-                groups.set(sName, {
-                    series_name: sName,
-                    count: 1,
-                    poster: row.poster || '',
-                    latest_ep: ep
-                });
-            } else {
-                g.count += 1;
-                if (ep > g.latest_ep) g.latest_ep = ep;
-                if (!g.poster && row.poster) g.poster = row.poster;
-            }
+            seriesCountEl.textContent = adminListCache.length;
+            episodesCountEl.textContent = adminListCache.reduce((acc, item) => acc + (parseInt(item.total_eps, 10) || 1), 0);
+            sectionNote.textContent = q ? `Đang lọc kết quả cho: "${q}"` : 'Hiển thị toàn bộ kho phim';
         }
 
-        const list = Array.from(groups.values()).sort((a, b) =>
-            a.series_name.localeCompare(b.series_name, 'vi')
-        );
-
-        seriesCountEl.textContent = list.length;
-        episodesCountEl.textContent = list.reduce((acc, item) => acc + item.count, 0);
-        sectionNote.textContent = query ? `Đang lọc kết quả cho: "${q}"` : 'Hiển thị toàn bộ kho phim';
+        const list = adminListCache;
 
         if (!list.length) {
             grid.innerHTML = `
@@ -150,17 +131,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <p>Không có bộ phim nào phù hợp với từ khóa của bạn.</p>
                 </div>
             `;
+            const oldMore = document.getElementById('adminLoadMoreWrap');
+            if (oldMore) oldMore.remove();
             return;
         }
 
-        grid.innerHTML = list.map(m => {
-            const name = VTeen.escapeHtml(m.series_name);
+        const next = list.slice(adminShown, adminShown + ADMIN_PAGE);
+        adminShown += next.length;
+
+        const html = next.map(m => {
+            const rawName = m.display_name || m.series_name || m.slug;
+            const name = VTeen.escapeHtml(rawName);
             const posterUrl = VTeen.escapeHtml(VTeen.getPosterUrl(m.poster));
-            const epCount = m.count;
-            const latestEp = m.latest_ep;
+            const epCount = parseInt(m.total_eps, 10) || 1;
+            const latestEp = parseInt(m.latest_ep, 10) || epCount;
+            const detailHref = `suaphim_detail.html?slug=${encodeURIComponent(m.slug)}&series=${encodeURIComponent(rawName)}`;
 
             return `
-                <a href="suaphim_detail.html?series=${encodeURIComponent(m.series_name)}" class="admin-movie-card">
+                <a href="${detailHref}" class="admin-movie-card">
                     <div class="admin-poster">
                         <div class="admin-tag-type">${epCount > 1 ? 'SERIES' : 'MOVIE'}</div>
                         <div class="admin-tag-ep">${epCount} TẬP</div>
@@ -182,14 +170,43 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </a>
             `;
         }).join('');
+
+        if (append) {
+            grid.insertAdjacentHTML('beforeend', html);
+        } else {
+            grid.innerHTML = html;
+        }
+
+        let moreWrap = document.getElementById('adminLoadMoreWrap');
+        const remain = list.length - adminShown;
+        if (remain > 0) {
+            if (!moreWrap) {
+                moreWrap = document.createElement('div');
+                moreWrap.id = 'adminLoadMoreWrap';
+                moreWrap.style.cssText = 'text-align:center;margin:22px 0;';
+                moreWrap.innerHTML = `<button type="button" id="adminLoadMoreBtn" class="cyber-action" style="cursor:pointer;"><i class="fa-solid fa-plus"></i> XEM THEM (<span id="adminRemainCount"></span>)</button>`;
+                grid.after(moreWrap);
+                document.getElementById('adminLoadMoreBtn').addEventListener('click', () => {
+                    renderList(searchInput.value, true);
+                });
+            }
+            moreWrap.style.display = 'block';
+            document.getElementById('adminRemainCount').textContent = remain;
+        } else if (moreWrap) {
+            moreWrap.style.display = 'none';
+        }
     }
 
     await renderList('');
     searchForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        clearTimeout(adminTimer);
         renderList(searchInput.value);
     });
-    searchInput.addEventListener('input', () => renderList(searchInput.value));
+    searchInput.addEventListener('input', () => {
+        clearTimeout(adminTimer);
+        adminTimer = setTimeout(() => renderList(searchInput.value), 250);
+    });
 });
 </script>
 </body>
