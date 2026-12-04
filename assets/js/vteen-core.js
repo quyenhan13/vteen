@@ -313,8 +313,10 @@
         if (shortMatch) return `https://abysscdn.com/?v=${shortMatch[1]}`;
         const driveMatch = link.match(/drive\.google\.com\/.*?\/d\/([a-zA-Z0-9_-]+)/i);
         if (driveMatch) return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
-        const dmMatch = link.match(/(?:dailymotion\.com\/video|dai\.ly)\/([a-z0-9]+)/i);
-        if (dmMatch) return `https://www.dailymotion.com/embed/video/${dmMatch[1]}?autoplay=1`;
+        const okMatch = link.match(/ok\.ru\/video\/(\d+)/i);
+        if (okMatch) return `https://ok.ru/videoembed/${okMatch[1]}`;
+        const dmMatch = link.match(/(?:(?:www\.|geo\.)?dailymotion\.com\/(?:embed\/video\/|video\/|player(?:\/[a-z0-9]+)?\.html\?video=)|dai\.ly\/)([a-z0-9]+)/i);
+        if (dmMatch) return `https://geo.dailymotion.com/player/xtv3w.html?video=${dmMatch[1]}`;
         return isSafeHttpUrl(link) ? link : '';
     }
 

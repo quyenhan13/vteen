@@ -96,7 +96,7 @@
     </div>
 </footer>
 
-<script src="assets/js/vteen-core.js?v=20261204"></script>
+<script src="assets/js/vteen-core.js?v=20261207"></script>
 <script src="assets/js/universe-stream.js?v=20261204"></script>
 <script>
 (function () {
@@ -202,22 +202,6 @@
                 }
             }
         } catch (e) {}
-
-        try {
-            const ncRes = await fetch(`https://phim.nguonc.com/api/film/${encodeURIComponent(cleanSlug)}`);
-            if (ncRes.ok) {
-                const ncData = await ncRes.json();
-                for (const srv of ((ncData.movie && ncData.movie.episodes) || [])) {
-                    for (const item of (srv.items || [])) {
-                        const nums = String(item.name || item.slug || '').match(/\d+/g);
-                        const num = nums ? parseInt(nums[nums.length - 1], 10) : 1;
-                        if (num === epNum && item.embed) {
-                            return item.embed;
-                        }
-                    }
-                }
-            }
-        } catch (e) {}
         return '';
     }
 
@@ -235,9 +219,9 @@
         if (!fallbackAttempted) {
             fallbackAttempted = true;
             const liveUrl = await fetchLiveFallbackLink(activeMeta.seriesName, activeMeta.slug, activeMeta.epNum);
-            if (liveUrl) {
-                SERVERS[2] = `embed.html?v=20261009&url=${encodeURIComponent(liveUrl)}`;
-                switchServer(2, false);
+            if (liveUrl && liveUrl !== e.data.url) {
+                SERVERS[currentSv] = `embed.html?v=20261207&url=${encodeURIComponent(liveUrl)}`;
+                switchServer(currentSv, false);
             }
         }
     });
@@ -277,18 +261,23 @@
         let link1 = VTeen.normalizeMovieUrl(currentMovie.embed_link);
         let link2 = VTeen.normalizeMovieUrl(currentMovie.embed_link_2);
 
-        // Prioritize direct .m3u8 stream on SERVER VIP (SV1) over third-party ad-supported iframes
-        if (link2 && link2.toLowerCase().includes('.m3u8') && !link2.includes('opstream') && (!link1 || !link1.toLowerCase().includes('.m3u8') || link1.includes('opstream'))) {
+        // Prioritize clean ad-free streams (.m3u8 / YouTube) on SERVER VIP (SV1) over 3rd-party ad iframes
+        const isCleanStream = (u) => u && (
+            u.toLowerCase().includes('.m3u8') ||
+            u.includes('youtube.com') ||
+            u.includes('youtu.be')
+        ) && !u.includes('opstream');
+        if (isCleanStream(link2) && !isCleanStream(link1)) {
             const tmp = link1;
             link1 = link2;
             link2 = tmp;
         }
 
         if (link1) {
-            SERVERS[1] = `embed.html?v=20261009&url=${encodeURIComponent(link1)}`;
+            SERVERS[1] = `embed.html?v=20261207&url=${encodeURIComponent(link1)}`;
         }
         if (link2) {
-            SERVERS[2] = `embed.html?v=20261009&url=${encodeURIComponent(link2)}`;
+            SERVERS[2] = `embed.html?v=20261207&url=${encodeURIComponent(link2)}`;
         }
 
         const serverList = document.getElementById('serverList');

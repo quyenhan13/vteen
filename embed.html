@@ -80,8 +80,10 @@
     if (shortMatch) link = `https://abysscdn.com/?v=${shortMatch[1]}`;
     const driveMatch = link.match(/drive\.google\.com\/.*?\/d\/([^/]+)/i);
     if (driveMatch) link = `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
-    const dmMatch = link.match(/(?:dailymotion\.com\/video|dai\.ly)\/([a-z0-9]+)/i);
-    if (dmMatch) link = `https://www.dailymotion.com/embed/video/${dmMatch[1]}?autoplay=1`;
+    const okMatch = link.match(/ok\.ru\/video\/(\d+)/i);
+    if (okMatch) link = `https://ok.ru/videoembed/${okMatch[1]}`;
+    const dmMatch = link.match(/(?:(?:www\.|geo\.)?dailymotion\.com\/(?:embed\/video\/|video\/|player(?:\/[a-z0-9]+)?\.html\?video=)|dai\.ly\/)([a-z0-9]+)/i);
+    if (dmMatch) link = `https://geo.dailymotion.com/player/xtv3w.html?video=${dmMatch[1]}`;
 
     let parsed;
     try {
@@ -136,7 +138,7 @@
     notifyParentReady();
 
     if (isDirectVideo) {
-        root.innerHTML = `<video id="v" playsinline controls></video>`;
+        root.innerHTML = `<video id="v" playsinline controls referrerpolicy="no-referrer"></video>`;
         const video = document.getElementById('v');
         const defaultOptions = {
             autoplay: true,
@@ -152,7 +154,9 @@
             if (typeof Hls !== 'undefined' && Hls.isSupported()) {
                 const hls = new Hls({
                     enableWorker: true,
-                    lowLatencyMode: false
+                    lowLatencyMode: false,
+                    manifestLoadingMaxRetry: 1,
+                    manifestLoadingRetryDelay: 300
                 });
                 hls.loadSource(link);
                 hls.attachMedia(video);
@@ -178,30 +182,32 @@
                 });
                 hls.on(Hls.Events.ERROR, function (event, data) {
                     if (data && data.fatal) {
-                        switch (data.type) {
-                            case Hls.ErrorTypes.MEDIA_ERROR:
-                                hls.recoverMediaError();
-                                break;
-                            default:
-                                hls.destroy();
-                                notifyParentError();
-                                root.innerHTML = '<div class="msg-center">Nguồn phát M3U8 này đang bảo trì, hệ thống đang chuyển Server dự phòng...</div>';
-                                break;
+                        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                            hls.recoverMediaError();
+                            return;
                         }
+                        hls.destroy();
+                        notifyParentError();
+                        root.innerHTML = '<div class="msg-center">Nguồn phát M3U8 này đang bảo trì, hệ thống đang chuyển Server dự phòng...</div>';
                     }
                 });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = link;
                 video.addEventListener('error', notifyParentError);
                 new Plyr(video, defaultOptions);
+                video.play().catch(() => {});
             }
         } else {
             video.src = link;
             video.addEventListener('error', notifyParentError);
             new Plyr(video, defaultOptions);
+            video.play().catch(() => {});
         }
     } else if (ytId) {
-        const ytSrc = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1`;
+        const ytOrigin = window.location.origin && window.location.origin !== 'null'
+            ? `&origin=${encodeURIComponent(window.location.origin)}`
+            : '';
+        const ytSrc = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1${ytOrigin}`;
         root.innerHTML = `
             <div id="yt-wrap">
                 <iframe
@@ -227,6 +233,13 @@
         `;
         const iframe = document.getElementById('yt-player');
         const overlay = document.getElementById('yt-end-overlay');
+        iframe.addEventListener('load', () => {
+            try {
+                iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+                iframe.contentWindow.postMessage(JSON.stringify({ func: 'addEventListener', args: ['onError'], id: 1, channel: 'widget' }), '*');
+                iframe.contentWindow.postMessage(JSON.stringify({ func: 'addEventListener', args: ['onStateChange'], id: 1, channel: 'widget' }), '*');
+            } catch (err) {}
+        });
         document.getElementById('yt-replay-btn').addEventListener('click', () => {
             overlay.classList.remove('show');
             iframe.src = ytSrc;
@@ -234,7 +247,12 @@
         window.addEventListener('message', function (e) {
             if (e.origin !== 'https://www.youtube.com' && e.origin !== 'https://www.youtube-nocookie.com') return;
             try {
-                const data = JSON.parse(e.data);
+                const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+                if (!data) return;
+                if (data.event === 'onError' || (data.event === 'infoDelivery' && data.info && data.info.errorCode)) {
+                    notifyParentError();
+                    return;
+                }
                 if ((data.event === 'infoDelivery' && data.info && data.info.playerState === 0) ||
                     (data.event === 'onStateChange' && data.info === 0)) {
                     overlay.classList.add('show');
@@ -249,7 +267,7 @@
                 src="${safeSrc}"
                 allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
                 allowfullscreen
-                referrerpolicy="no-referrer"
+                referrerpolicy="strict-origin-when-cross-origin"
             ></iframe>
         `;
     }
